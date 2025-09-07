@@ -1,0 +1,206 @@
+8<?php
+session_start();
+require 'db_connect.php';
+
+$error = "";
+$success = "";
+
+// Handle form submission
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $id = trim($_POST['id']);
+    $name = trim($_POST['name']);
+    $email = trim($_POST['email']);
+    $password = trim($_POST['password']);
+
+    if (empty($id) || empty($name) || empty($email) || empty($password)) {
+        $error = "All fields are required.";
+    } else {
+        // Check if user already exists
+        $stmt = $conn->prepare("SELECT id FROM users WHERE id = ? OR email = ?");
+        $stmt->bind_param("is", $id, $email);
+        $stmt->execute();
+        $stmt->store_result();
+
+        if ($stmt->num_rows > 0) {
+            $error = "User ID or Email already exists.";
+        } else {
+            $stmt->close();
+            // Insert new user
+            $stmt = $conn->prepare("INSERT INTO users (id, name, email, password, role, created_at) VALUES (?, ?, ?, ?, 'student', NOW())");
+            $stmt->bind_param("isss", $id, $name, $email, $password);
+            if ($stmt->execute()) {
+                $success = "Registration successful. You can now log in.";
+            } else {
+                $error = "Error registering user.";
+            }
+        }
+        $stmt->close();
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BRACU Platform - Register</title>
+    <style>
+        body { font-family: Arial; background: #f9f9f9; padding: 50px; }
+        .container { max-width: 400px; margin: auto; padding: 20px; background: #fff; border: 1px solid #ccc; }
+        input[type=text], input[type=number], input[type=password] { width: 100%; padding: 10px; margin: 5px 0; }
+        input[type=submit] { background: #3498db; color: white; padding: 10px; border: none; width: 100%; cursor: pointer; }
+        .error { color: red; }
+        .success { color: green; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Register</h2>
+
+        <?php 
+        if ($error) echo "<p class='error'>".htmlspecialchars($error)."</p>"; 
+        if ($success) echo "<p class='success'>".htmlspecialchars($success)."</p>"; 
+        ?>
+
+        <form method="post" action="">
+            ID: <input type="number" name="id" required><br>
+            Name: <input type="text" name="name" required><br>
+            Email: <input type="text" name="email" required><br>
+            Password: <input type="password" name="password" required><br><br>
+            <input type="submit" value="Register">
+        </form>
+    </div>
+</body>
+</html>
+<?php
+session_start();
+require 'db_connect.php';
+
+$error = "";
+$success = "";
+
+// Handle form submission
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $id = trim($_POST['id']);
+    $name = trim($_POST['name']);
+    $email = trim($_POST['email']);
+    $password = trim($_POST['password']);
+
+    if (empty($id) || empty($name) || empty($email) || empty($password)) {
+        $error = "All fields are required.";
+    } else {
+        // Check if user already exists
+        $stmt = $conn->prepare("SELECT id FROM users WHERE id = ? OR email = ?");
+        $stmt->bind_param("is", $id, $email);
+        $stmt->execute();
+        $stmt->store_result();
+
+        if ($stmt->num_rows > 0) {
+            $error = "User ID or Email already exists.";
+        } else {
+            $stmt->close();
+            // Insert new user
+            $stmt = $conn->prepare("INSERT INTO users (id, name, email, password, role, created_at) VALUES (?, ?, ?, ?, 'student', NOW())");
+            $stmt->bind_param("isss", $id, $name, $email, $password);
+            if ($stmt->execute()) {
+                $success = "Registration successful. You can now log in.";
+            } else {
+                $error = "Error registering user.";
+            }
+        }
+        $stmt->close();
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BRACU Platform - Register / Login</title>
+</head>
+<body>
+    <h2>Register / Login</h2>
+
+    <?php 
+    if ($error) echo "<p style='color:red;'>".htmlspecialchars($error)."</p>"; 
+    if ($success) echo "<p style='color:green;'>".htmlspecialchars($success)."</p>"; 
+    ?>
+
+    <form method="post" action="">
+        ID: <input type="number" name="id" required><br><br>
+        Name: <input type="text" name="name" required><br><br>
+        Email: <input type="text" name="email" required><br><br>
+        Password: <input type="password" name="password" required><br><br>
+        <input type="submit" value="Register">
+    </form>
+
+    <h3>Sample Users (for testing login)</h3>
+    <ul>
+        <li>ID:1, Name:John Student, Email: student@bracu.edu, Password: 12345</li>
+        <li>ID:2, Name:Sarah Alumni, Email: alumni@bracu.edu, Password: alumni123</li>
+        <li>ID:3, Name:Dr. Mentor, Email: mentor@bracu.edu, Password: mentor123</li>
+        <li>ID:4, Name:Admin User, Email: admin@bracu.edu, Password: admin123</li>
+    </ul>
+</body>
+</html>
+<?php
+session_start();
+require 'db_connect.php';
+
+$error = "";
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $email = trim($_POST['email']);
+    $password = trim($_POST['password']);
+
+    if (!empty($email) && !empty($password)) {
+        $stmt = $conn->prepare("SELECT id, name, role, password FROM users WHERE email = ?");
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+        $stmt->store_result();
+
+        if ($stmt->num_rows === 1) {
+            $stmt->bind_result($id, $name, $role, $db_password);
+            $stmt->fetch();
+
+            if ($password === $db_password) {
+                $_SESSION['user_id'] = $id;
+                $_SESSION['user_name'] = $name;
+                $_SESSION['user_role'] = $role;
+                header("Location: index.php");
+                exit;
+            } else {
+                $error = "Incorrect password.";
+            }
+        } else {
+            $error = "Email not found.";
+        }
+        $stmt->close();
+    } else {
+        $error = "Please enter both email and password.";
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BRACU Platform - Login</title>
+</head>
+<body>
+    <h2>Login</h2>
+    <?php if ($error) echo "<p style='color:red;'>".htmlspecialchars($error)."</p>"; ?>
+    <form method="post" action="">
+        Email: <input type="text" name="email" required><br><br>
+        Password: <input type="password" name="password" required><br><br>
+        <input type="submit" value="Login">
+    </form>
+    <p>Sample users:</p>
+    <ul>
+        <li>Student: student@bracu.edu / 12345</li>
+        <li>Alumni: alumni@bracu.edu / alumni123</li>
+        <li>Mentor: mentor@bracu.edu / mentor123</li>
+        <li>Admin: admin@bracu.edu / admin123</li>
+    </ul>
+</body>
+</html>
+
